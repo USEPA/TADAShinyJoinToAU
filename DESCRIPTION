@@ -27,7 +27,9 @@ Imports:
     readxl,
     rExpertQuery,
     magrittr,
-    withr
+    withr,
+    rhandsontable,
+    leaflet
 Remotes:
     USEPA/EPATADA@develop,
     USEPA/rExpertQuery

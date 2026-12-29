@@ -77,11 +77,9 @@ app_ui <- function(request) {
       # add horizontal line
       # htmltools::hr(),
 
-      # add download button above footer
-      # mod_download_result_ui("download_result_1"),
-
-      # add break
-      # htmltools::br(),
+      htmltools::hr(),
+      shiny::downloadButton("download_tadat", "Download Session Data"),
+      htmltools::br(),
 
       # add epa footer html
       shiny::includeHTML(app_sys("app/www/footer.html"))

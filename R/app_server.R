@@ -32,4 +32,13 @@ app_server <- function(input, output, session) {
   job_id <- paste0("ts", format(Sys.time(), "%Y%m%d%H%M%S"))
   tadat$default_outfile <- paste0("tada_jointoau_output_", job_id)
   tadat$job_id <- job_id
+
+  output$download_tadat <- shiny::downloadHandler(
+    filename = function() paste0(tadat$default_outfile, ".rds"),
+    content = function(file) {
+      session_data <- shiny::reactiveValuesToList(tadat, all.names = TRUE)
+      saveRDS(session_data, file)
+    },
+    contentType = "application/octet-stream"
+  )
 }

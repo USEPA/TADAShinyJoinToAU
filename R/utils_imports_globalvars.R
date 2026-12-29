@@ -34,5 +34,18 @@ utils::globalVariables(c(
   "ATTAINS.WaterType",
   "TADA.AURefSource",
   "TADA.MonitoringLocationIdentifier",
-  "name"
+  "name",
+  "MonitoringLocationIdentifier",
+  "LatitudeMeasure",
+  "LongitudeMeasure",
+  "OrganizationIdentifier",
+  "TADA.SuspectCoordinates.Flag",
+  "TADA.NearbySiteGroup",
+  "TADA.NearbySites.Flag",
+  "TADA.Remove",
+  "TADA.RemovalReason",
+  "TADA.LongitudeMeasure",
+  "TADA.LatitudeMeasure",
+  "lng",
+  "lat"
 ))
