@@ -22,23 +22,26 @@ mod_site_review_ui <- function(id) {
         htmltools::strong("Instructions"),
         
         htmltools::p(
-          "Specify the distance (in meters) wherein sites would be flagged as nearby.
-          Then, run the site review process ('Run Site Review' button). If coordinate 
+          "Specify the distance (in meters) wherein sites would be flagged as nearby (Step 2a).
+          Then, run the site review process (Step 2b). If coordinate 
           issues or nearby sites are flagged, maps and a review table will appear. 
           Otherwise, pass notifications will appear. If necessary, review the maps 
           and update TADA.MonitoringLocationIdentifier, TADA.Remove
           , and/or TADA.RemovalReason in the editable Site Review Table. Lastly, 
-          click to 'Apply Site Decisions' button to save changes to working dataset."
+          click the 'Apply Site Decisions' button (Step 2c) to save changes to working dataset."
         ),
         
-        shiny::numericInput(ns("user_dist_buffer"), "(a) User-Defined Distance Buffer"
+        shiny::numericInput(ns("user_dist_buffer")
+                            , "(a) User-Defined Distance Buffer"
                             , value = 100, min = 1),
         
         htmltools::strong("(b) Site Review"),
         
         htmltools::br(),
         
-        shiny::actionButton(inputId = ns("run_site_review"), label = "Run Site Review"),
+        shiny::actionButton(inputId = ns("run_site_review")
+                            , label = "Run Site Review"
+                            , style = "color: #fff; background-color: #337ab7; border-color: #2e6da4"),
         
         htmltools::br(),
         htmltools::br(),
@@ -48,7 +51,9 @@ mod_site_review_ui <- function(id) {
         htmltools::br(),
         htmltools::br(),
         
-        shiny::actionButton(inputId = ns("apply_decisions"), label = "Apply Site Decisions")
+        shiny::actionButton(inputId = ns("apply_decisions")
+                            , label = "Apply Site Decisions"
+                            , style = "color: #fff; background-color: #337ab7; border-color: #2e6da4")
       ),
       
       shiny::column(

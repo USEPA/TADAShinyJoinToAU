@@ -8,13 +8,6 @@
 #'
 #' @importFrom shiny NS tagList
 
-# TODO how to show messages() to the developer vs notifications to the ui?
-# TODO what to do if required columns aren't there... (statement about TADAShiny?)
-# TODO check w/ epa: need to join based on TADA.MLID not just MLID?
-# TODO check w/ epa: seeing that same 6 uses are coming up for all sites
-# TODO check w/ epa: there are a lot of ML ID's with missing/unresovled AU ID info
-# TODO functional-ize code in server
-
 mod_join_aus_ui <- function(id) {
   # set module session id
   ns <- shiny::NS(id)
@@ -22,7 +15,7 @@ mod_join_aus_ui <- function(id) {
   # start taglist
   shiny::tagList(
     # header
-    htmltools::h2("2. Join Monitoring Locations to AUs"),
+    htmltools::h2("3. Join Monitoring Locations to AUs"),
 
     # start fluidrow
     shiny::fluidRow(
@@ -34,46 +27,72 @@ mod_join_aus_ui <- function(id) {
         width = 4,
         htmltools::strong("Purpose"),
         htmltools::p(
-          "This app joins monitoring locations (MLs) to assessment
-        units (AUs) which can be exported. It also outputs an AU to designated
-        use table. In this tab, data can be reviewed via tables and an interactive map.
-        Then download the data for external review."
+          "This tab joins monitoring locations (MLs) to assessment
+        units (AUs) via ATTAINS. Optionally, the user can provide a crosswalk table.
+          Data can be reviewed via an editable table and an interactive map."
         ),
         htmltools::strong("Instructions"),
         htmltools::p(
-          "Click on the button below to join MLs to AUs and their
-                     designated uses (Step 2a). Once the process is completed,
-                     summary tables and a map will be generated (see right).
-                     Lastly, the results can be downloaded for external review
-                     (Step 2b)."
+          "Optionally begin by uploading a ML to AU crosswalk table (Step 3a).
+          Select one or more organizations (from ATTAINS) to match MLs to AUs 
+          (Step 3b). Note, there is an option to select ALL organizations from ATTAINS.
+          Click on the button below to join MLs to AUs (Step 3c). 
+          Once the process is completed, the user should review the editable 
+          summary tables and interactive map (see right). Edit relationships as necessary
+          and save using the 'Apply Decisions' button (Step 3d)."
         ),
-        htmltools::strong("Review"),
-        htmltools::p(
-          "After downloading, please review the tables for accuracy
-                     before proceeding to the analysis module. The user needs to
-                     confirm that the correct AU is assigned to each ML and
-                     that the correct uses are assigned to each AU."
+        htmltools::strong("(a) Optional: Upload ML to AU Crosswalk"),
+        htmltools::p("This is an optional step. If uploaded, required fields 
+        within the file include: MonitoringLocationIdentifier, AssessmentUnitIdentifier
+                     , and WaterType."),
+        
+        htmltools::p(paste0("Maximum upload size: "
+                            , round(getOption("shiny.maxRequestSize") / 1024^2)
+                            ," MB.")),
+        
+        shiny::fileInput(
+          inputId = ns("input_file"),
+          label = "Choose ML to AU Crosswalk Table",
+          accept = c(".csv", ".tsv", ".txt", ".xlsx", ".xls"),
+          width = "100%"),
+        
+        
+        htmltools::strong("(b) Select Organizations"),
+        
+        htmltools::br(),
+        
+        shiny::selectizeInput(
+          inputId = ns("org_selector"),
+          label = "Choose ATTAINS organizations",
+          choices = NULL,
+          multiple = TRUE,
+          width = "90%",
+          options = list(placeholder = "Choose one or more organizations")
         ),
-        htmltools::h3("2a. Join Monitoring Locations to AUs and Uses"),
-        htmltools::p("Click on the button below."),
+        
+        htmltools::br(),
+        htmltools::br(),
+        
+        htmltools::strong("(c) Join MLs to AUs"),
+        
+        htmltools::br(),
+        
         shiny::actionButton(
           inputId = ns("join_calc"),
-          label = "Join AUs and Uses",
+          label = "Join AUs",
           style = "color: #fff; background-color: #337ab7; border-color: #2e6da4"
         ),
-        htmltools::h3("2b. Download results"),
-        htmltools::p("Click on the button below."),
-        htmltools::strong(
-          "The button will be disabled until the join is
-                          complete (Step 2a)."
-        ),
-        shinyjs::disabled(
-          shiny::downloadButton(
-            outputId = ns("download_results"),
-            label = "Download Results (.zip)",
-            style = "color: #fff; background-color: #337ab7; border-color: #2e6da4"
-          ) # download button
-        ) # shinyjs
+        
+        htmltools::br(),
+        htmltools::br(),
+        
+        htmltools::strong("(d) Apply Decisions"),
+        
+        htmltools::br(),
+        
+        shiny::actionButton(inputId = ns("apply_decisions")
+                            , label = "Apply Decisions"
+                            , style = "color: #fff; background-color: #337ab7; border-color: #2e6da4")
       ), # END ~ column
 
       # right column map and table
@@ -88,11 +107,6 @@ mod_join_aus_ui <- function(id) {
           outputId = ns("join_summary"),
           placeholder = TRUE
         ),
-        htmltools::h3("Explore results"),
-        htmltools::p(
-          "Below are tabular and graphical results of the join
-                     (blank until join is completed)."
-        ),
         htmltools::h3("Site Map"),
         htmltools::p(
           "Map of sites in join organized by join results.
@@ -100,39 +114,21 @@ mod_join_aus_ui <- function(id) {
         ),
         htmltools::br(),
         shiny::uiOutput(outputId = ns("join_map"), width = "90%"),
-        # leaflet::leafletOutput(outputId = ns("join_map"), width = "90%"),
+        
         htmltools::hr(),
-        htmltools::h3("ML to AU Table"),
+        
+        htmltools::h3("ML to AU Review Table"),
         htmltools::p(
-          "Summary of ML to AU join. Scroll, search, or sort the
-                     table below to explore."
+          "Summary of ML to AU join. Edit AU IDs as necessary."
         ),
+        
         htmltools::br(),
-        DT::dataTableOutput(outputId = ns("df_ml_results_dt")),
-        htmltools::br(),
-        htmltools::h3("AU to Use Table"),
-        htmltools::p(
-          "Summary of AU to Use join. Scroll, search, or sort the
-                     table below to explore."
-        ),
-        htmltools::br(),
-        DT::dataTableOutput(outputId = ns("df_au_results_dt"))
+        
+        rhandsontable::rHandsontableOutput(ns("MLtoAU_Join_Table"))
       ) # END ~ column
     ) # END ~ shiny::fluidRow
   ) # END ~ tagList
 } # END ~ function
-
-# load crosswalk tables
-# df_mltoau_cw <-TADAShinyJoinToAU::mltoau_crosswalk_simple
-# df_autouse_cw <- TADAShinyJoinToAU::autouse_crosswalk_simple
-# df_mltoau_cw <- mltoau_crosswalk_simple
-# df_autouse_cw <- autouse_crosswalk_simple
-
-# source any other info
-# see tadashiny app mod_query_data.R dev branch for ideas
-
-# custom functions
-# see tadashiny app mod_query_data.R dev branch for ideas
 
 #' join_aus Server Functions
 #'
@@ -141,138 +137,136 @@ mod_join_aus_server <- function(id, tadat) {
   shiny::moduleServer(id, function(input, output, session) {
     # get module session id
     ns <- session$ns
+    
+    # 1. Read input file ####
+    read_input_file <- function(file_path) {
+      
+      file_ext <- tolower(tools::file_ext(file_path))
+      
+      if (file_ext == "csv") {
+        df <- readr::read_csv(file_path, show_col_types = FALSE)
+        
+      } else if (file_ext %in% c("tsv", "txt")) {
+        df <- readr::read_tsv(file_path, show_col_types = FALSE)
+        
+      } else if (file_ext %in% c("xlsx", "xls")) {
+        df <- readxl::read_excel(file_path, guess_max = 100000)
+        
+      } else {
+        stop("Unsupported file type.")
+      }
+      
+      as.data.frame(df)
+    } # END ~ read_input_file <- function(file_path)
+    
+    required_cols <- c(
+      "MonitoringLocationIdentifier",
+      "AssessmentUnitIdentifier",
+      "WaterType"
+    )
+    
+    ## Read in data ####
+    shiny::observeEvent(input$input_file, {
+      upload <- input$input_file
+      tadat$df_xwalk_input <- NULL
+      
+      df <- read_input_file(upload$datapath)
+      missing_cols <- setdiff(required_cols, names(df))
+      
+      if (length(missing_cols) > 0) {
+        shiny::showNotification(
+          paste("Missing required columns:", paste(missing_cols, collapse = ", ")),
+          type = "error",
+          duration = NULL
+        )
+        return(invisible(NULL))
+      }
+      
+      tadat$df_xwalk_input <- df
+      
+      summary <- sprintf(
+        "Loaded %s (%s rows, %s columns).",
+        upload$name, nrow(df), ncol(df)
+      )
+      
+      message(summary)
+      shiny::showNotification(summary, type = "message", duration = 5)
+    }, ignoreNULL = TRUE)
 
-    #### 1. join au button ####
-
-    # join au button
+    # 2. Select ATTAINS Organizations ####
+    shiny::observe({
+      shiny::req(tadat$df_ATTAINS_orgs)
+      
+      org_choices <- tadat$df_ATTAINS_orgs |>
+        dplyr::distinct(name, code) |>
+        dplyr::arrange(name) |>
+        tibble::deframe()
+      
+      shiny::updateSelectizeInput(
+        session,
+        inputId = "org_selector",
+        choices = c("All organizations" = "all", org_choices),
+        server = TRUE
+      )
+    })
+    
+    # 3. Join AU Button ####
+    # create reactive values
+    join_review_data <- shiny::reactiveVal(NULL)
+    selected_site <- shiny::reactiveVal(NULL)
+    
     shiny::observeEvent(input$join_calc, {
+      # define organization and get code
+      selected_orgs <- shiny::req(input$org_selector)
+      
+      myOrg <- if ("all" %in% selected_orgs) {
+        "all"
+      } else {
+        selected_orgs
+      }
+      
       shiny::withProgress({
         # define number of increments
-        n_inc <- 10
-
-        # skipping output sink that ben added for now
+        n_inc <- 4
 
         # log to command line
         message("Begin joining monitoring locations to AUs...")
         message(paste0("Current system time: ", Sys.time()))
-        # message(paste0("Imported file name: ", input$input_file$name))
-
-        # define organization and get code
-        selected_org_code <- reactive({
-          req(tadat$org_name, tadat$df_ATTAINS_orgs)
-          tadat$df_ATTAINS_orgs |>
-            dplyr::filter(name == tadat$org_name) |>
-            dplyr::pull(code)
-        })
-
-        myOrg <- selected_org_code()
-
+        
         # define data
-        df_ml_data <- tadat$df_ml_input
-        df_xwalk_input <- tadat$df_xwalk_input
-        df_UseXwalk_input <- tadat$df_UseXwalk_input
-
+        df_ml_data <- tadat$df_retained
+        
         # qc check for empty data
-        if (is.null(df_ml_data)) {
-          return(NULL)
-        }
-
-        # qc check for required fields
-        #  Required columns
-        required_cols <- c(
-          "ResultIdentifier",
-          "TADA.MonitoringLocationName",
-          "TADA.LatitudeMeasure",
-          "TADA.LongitudeMeasure",
-          "HorizontalCoordinateReferenceSystemDatumName",
-          "TADA.MonitoringLocationIdentifier",
-          "TADA.CharacteristicName",
-          "ActivityStartDate",
-          "OrganizationIdentifier"
-        )
-
-        missing_cols <- setdiff(required_cols, colnames(df_ml_data))
-
-        if (length(missing_cols) > 0) {
-          stop(paste(
-            "The following required columns are missing from the
-             df_WQ_Input dataframe:",
-            paste(missing_cols, collapse = ", ")
-          ))
-        } # End ~ if statement
-
+        shiny::req(NROW(df_ml_data) > 0L)
+        
         # qc ensure input format matches TADA expectations
-        # otherwise coerce
+        # otherwise coerce; use new internal TADA function for conversion
         df_ml_data <- df_ml_data |>
-          # use new internal TADA function for conversion
           EPATADA::TADA_CorrectColType()
-
-        #### 2. Create ML/AU crosswalk ####
+        
+        ## a. Create ML/AU crosswalk ####
         # log to command line
         message("Create ML/AU crosswalk...")
-
+        
         # increment progress bar, and update the detail text
-        shiny::incProgress(
-          amount = 1 / n_inc,
-          detail = "Join initialized...will take time..."
-        )
+        shiny::incProgress(amount = 1 / n_inc, detail = "Joining MLs to AUs...")
         Sys.sleep(0.25)
-
-        # browser()
-
-        if (exists("df_xwalk_input")) {
-          suppressWarnings(
-            AUMLRef_list <- EPATADA::TADA_CreateAUMLCrosswalk(
-              df_ml_data,
-              au_ref = df_xwalk_input,
-              org_id = myOrg,
-              batch_upload = FALSE
-            )
-          )
-        } else {
-          suppressWarnings(
-            AUMLRef_list <- EPATADA::TADA_CreateAUMLCrosswalk(
-              df_ml_data,
-              au_ref = NULL,
-              org_id = myOrg,
-              batch_upload = FALSE
-            )
-          )
-        } # end
-
-        # browser()
-        # increment progress bar, and update the detail text
-        shiny::incProgress(amount = 1 / n_inc, detail = "Join completed...")
-        Sys.sleep(0.25)
-
+        
+        # Run TADA_CreateAUMLCrosswalk
+        AUMLRef_list <- EPATADA::TADA_CreateAUMLCrosswalk(
+          df_ml_data,
+          au_ref = tadat$df_xwalk_input,
+          org_id = myOrg,
+          batch_upload = FALSE)
+        
         # Pull out crosswalk
         df_AUMLRef <- AUMLRef_list$ATTAINS_crosswalk
-
+        
         # increment progress bar, and update the detail text
-        shiny::incProgress(amount = 1 / n_inc, detail = "Fetching uses...")
+        shiny::incProgress(amount = 1 / n_inc, detail = "Join completed.")
         Sys.sleep(0.25)
 
-        #### 3. Create AU/Use crosswalk####
-        # log to command line
-        message("Create AU/Use crosswalk...")
-        # get uses
-        if (exists("df_UseXwalk_input")) {
-          df_UseAURef <- EPATADA::TADA_AssignUsesToAU(
-            df_ml_data,
-            AUMLRef = df_AUMLRef,
-            AU_UsesRef = df_UseXwalk_input,
-            org_id = myOrg
-          )
-        } else {
-          df_UseAURef <- EPATADA::TADA_AssignUsesToAU(
-            df_ml_data,
-            AUMLRef = df_AUMLRef,
-            AU_UsesRef = NULL,
-            org_id = myOrg
-          )
-        } # end
-
-        #### 4. qc checks ####
+        # b. QC Checks ####
 
         # log to command line
         message("Run QC checks...")
@@ -304,11 +298,7 @@ mod_join_aus_server <- function(id, tadat) {
             Needs_Review = "Yes"
           )
 
-        if (nrow(df_ml_data_miss_sites) > 0) {
-          df_AUMLRef_v3 <- rbind(df_AUMLRef_v2, df_ml_data_miss_sites)
-        } else {
-          df_AUMLRef_v3 <- df_AUMLRef_v2
-        } # end
+        df_AUMLRef_v3 <- dplyr::bind_rows(df_AUMLRef_v2, df_ml_data_miss_sites)
 
         # increment progress bar, and update the detail text
         shiny::incProgress(
@@ -317,7 +307,7 @@ mod_join_aus_server <- function(id, tadat) {
         )
         Sys.sleep(0.25)
 
-        #### 5. display summary ####
+        # c. Display Summary ####
         # log to command line
         message("Summary information...")
 
@@ -330,33 +320,26 @@ mod_join_aus_server <- function(id, tadat) {
           } else {
             #
             # count regional crosswalk matched sites
-            num_cross_match <- length(unique(df_AUMLRef_v3$TADA.MonitoringLocationIdentifier[
-              df_AUMLRef_v3$TADA.AURefSource == "User Supplied Crosswalk"
-            ]))
+            num_cross_match <- dplyr::n_distinct(
+              df_AUMLRef_v3$TADA.MonitoringLocationIdentifier[
+                df_AUMLRef_v3$TADA.AURefSource %in% "User-supplied Ref"],
+              na.rm = TRUE)
 
             # count attains sites
-            num_attains_match <- length(unique(df_AUMLRef_v3$TADA.MonitoringLocationIdentifier[
-              df_AUMLRef_v3$TADA.AURefSource == "ATTAINS Crosswalk"
-            ]))
+            num_attains_match <- length(unique(
+              df_AUMLRef_v3$TADA.MonitoringLocationIdentifier[
+              df_AUMLRef_v3$TADA.AURefSource == "ATTAINS Crosswalk"]))
 
             # count geospatial sites
-            num_geospatial <- length(unique(df_AUMLRef_v3$TADA.MonitoringLocationIdentifier[
+            num_geospatial <- length(unique(
+              df_AUMLRef_v3$TADA.MonitoringLocationIdentifier[
               df_AUMLRef_v3$TADA.AURefSource ==
-                "TADA_CreateATTAINSAUMLCrosswalk"
-            ]))
+                "TADA_CreateATTAINSAUMLCrosswalk"]))
 
             # total sites
             num_total <- length(unique(
               df_AUMLRef_v3$TADA.MonitoringLocationIdentifier
             ))
-
-            # total unique au's
-            num_unique_aus <- length(unique(
-              df_UseAURef$ATTAINS.AssessmentUnitIdentifier
-            ))
-
-            # total unique uses
-            num_unique_uses <- length(unique(df_UseAURef$ATTAINS.UseName))
 
             # print
             paste0(
@@ -371,183 +354,156 @@ mod_join_aus_server <- function(id, tadat) {
               " sites\n",
               "TADA geospatial matched: ",
               num_geospatial,
-              " sites\n",
-              # "Unmatched (needs manual review): ", num_unmatch, " sites \n",
-              "Number of unique AU's (manual review not included): ",
-              num_unique_aus,
-              " \n",
-              "Number of unique associated uses (manual review not included): ",
-              num_unique_uses,
-              " \n"
+              " sites\n"
             )
           }
         })
 
-        #### 6. display data in tables ####
-        # log to command line
-        message("Display data in tables...")
-        # show ml to use data as simple table (no selection)
-        output$df_ml_results_dt <- DT::renderDT(
-          {
-            # save event reactive object
-            df_data <- df_AUMLRef_v3 |>
-              dplyr::rename(
-                Site = TADA.MonitoringLocationIdentifier,
-                AU = ATTAINS.AssessmentUnitIdentifier,
-                ATTAINS_Type = ATTAINS.WaterType,
-                AU_Source = TADA.AURefSource
-              )
-          },
-          filter = "top",
-          options = list(
-            scrollX = TRUE,
-            pageLength = 5,
-            lengthMenu = c(5, 10, 25, 50, 100),
-            autoWidth = TRUE,
-            rownames = FALSE,
-            searching = FALSE
-          )
+        join_review_data(
+          df_AUMLRef_v3 |>
+            dplyr::ungroup() |>
+            dplyr::mutate(
+              AU_Review_Notes = "",
+              Review_Row = paste(input$join_calc, dplyr::row_number(), sep = "-")
+            )
         )
-
-        # show au to use data as simple table (no selection)
-        output$df_au_results_dt <- DT::renderDT(
-          {
-            # save event reactive object
-            df_data <- df_UseAURef
-          },
-          filter = "top",
-          options = list(
-            scrollX = TRUE,
-            pageLength = 5,
-            lengthMenu = c(5, 10, 25, 50, 100),
-            autoWidth = TRUE,
-            rownames = FALSE,
-            searching = FALSE
-          )
-        )
+        selected_site(NULL)
 
         # increment progress bar, and update the detail text
         shiny::incProgress(amount = 1 / n_inc, detail = "Show results...")
         Sys.sleep(0.25)
 
-        #### 7. display data map ####
+        # d. Display Data Map ####
         # log to command line
         message("Display data map...")
 
         # show map
-        output$join_map <- shiny::renderUI(EPATADA::TADA_ViewATTAINS(
-          AUMLRef_list
-        ))
-
-        #### 8. save results ####
-        # log to command line
-        message("Save results...")
-
-        # append to tadat
-        tadat$df_AUMLRef <- df_AUMLRef_v3
-        tadat$df_UseAURef <- df_UseAURef
-
-        #### 9. download button ####
-
-        # Save data frames to temporary files
-        output$download_results <- shiny::downloadHandler(
-          filename = function() {
-            paste0(tadat$default_outfile, ".zip")
-            # paste0("AU_Join_Results_",
-            #        format(Sys.time(), "%Y%m%d_%H%M%S"),
-            #        ".zip")
-          },
-          content = function(file) {
-            # define file paths
-            temp_dir <- tempdir()
-            ml_input_file_path <- file.path(
-              temp_dir,
-              paste0("TADAShinyJoinToAU_copy_input_file.csv")
-            )
-            mltoaus_file_path <- file.path(
-              temp_dir,
-              paste0("TADAShinyJoinToAU_MLtoAUs_for_review.csv")
-            )
-            autouse_file_path <- file.path(
-              temp_dir,
-              paste0("TADAShinyJoinToAU_AUtoUses_for_review.csv")
-            )
-            progress_file_path <- file.path(
-              temp_dir,
-              paste0("TADAShinyJoinToAU_prog.rda")
-            )
-            zipfile <- file.path(
-              temp_dir,
-              paste0(tadat$default_outfile, ".zip")
-            )
-
-            # function to save tadat values
-            write_tadat_file <- function(tadat, filename) {
-              # define file variables to be saved
-              default_outfile <- tadat$default_outfile
-              job_id <- tadat$job_id
-              df_ml_input <- tadat$df_ml_input
-              df_mltoau_for_review <- tadat$df_AUMLRef
-              df_autouse_for_review <- tadat$df_UseAURef
-              temp_dir <- tadat$temp_dir
-
-              # save file
-              save(
-                default_outfile,
-                job_id,
-                df_ml_input,
-                df_mltoau_for_review,
-                df_autouse_for_review,
-                temp_dir,
-                file = filename
-              )
-            }
-
-            # write tadat RData file with session info
-            write_tadat_file(tadat, progress_file_path)
-
-            # Write data frames to CSV
-            # utils::write.csv(df_mltoau_review_v2, tmpfile1, row.names = FALSE)
-            # utils::write.csv(df_autouse_review, tmpfile2, row.names = FALSE)
-            readr::write_csv(
-              x = as.data.frame(tadat$df_ml_input),
-              file = ml_input_file_path
-            )
-            readr::write_csv(
-              x = as.data.frame(tadat$df_AUMLRef),
-              file = mltoaus_file_path
-            )
-            readr::write_csv(
-              x = as.data.frame(tadat$df_UseAURef),
-              file = autouse_file_path
-            )
-
-            # Zip them
-            utils::zip(
-              zipfile = zipfile,
-              files = c(
-                ml_input_file_path,
-                mltoaus_file_path,
-                autouse_file_path,
-                progress_file_path
-              ),
-              # files = c(tmpfile1, tmpfile2),
-              flags = "-j"
-            )
-
-            # Copy zip to final destination
-            file.copy(zipfile, file)
+        # output$join_map <- shiny::renderUI(EPATADA::TADA_ViewATTAINS(
+        #   AUMLRef_list
+        # ))
+        
+        base_join_map <- shiny::reactive({
+          EPATADA::TADA_ViewATTAINS(AUMLRef_list)
+        })
+        
+        output$join_map <- shiny::renderUI({
+          join_map <- base_join_map()
+          site_id <- selected_site()
+          
+          if (is.null(site_id)) {
+            return(join_map)
           }
-        ) # END ~ downloadHandler
-
-        shinyjs::enable("download_results")
+          
+          selected <- df_ml_data |>
+            dplyr::filter(
+              TADA.MonitoringLocationIdentifier == site_id,
+              is.finite(TADA.LongitudeMeasure),
+              is.finite(TADA.LatitudeMeasure)
+            ) |>
+            dplyr::slice_head(n = 1)
+          
+          if (nrow(selected) == 0L) {
+            return(join_map)
+          }
+          
+          join_map |>
+            leaflet::setView(
+              lng = selected$TADA.LongitudeMeasure,
+              lat = selected$TADA.LatitudeMeasure,
+              zoom = 15
+            ) |>
+            leaflet::addCircleMarkers(
+              lng = selected$TADA.LongitudeMeasure,
+              lat = selected$TADA.LatitudeMeasure,
+              radius = 18,
+              color = "#005FCC",
+              weight = 3,
+              fill = FALSE,
+              options = leaflet::pathOptions(interactive = FALSE)
+            )
+        })
       }) # with progress
     }) # observe event
+    
+    ## Review table ####
+    output$MLtoAU_Join_Table <- rhandsontable::renderRHandsontable({
+      review_data <- shiny::req(join_review_data()) |>
+        dplyr::rename(
+          Site = TADA.MonitoringLocationIdentifier,
+          AU = ATTAINS.AssessmentUnitIdentifier,
+          ATTAINS_Type = ATTAINS.WaterType,
+          AU_Source = TADA.AURefSource)
+      
+      rhandsontable::rhandsontable(
+        review_data,
+        rowHeaders = FALSE,
+        readOnly = TRUE,
+        contextMenu = FALSE,
+        selectCallback = TRUE,
+        columnSorting = TRUE
+      ) |>
+        rhandsontable::hot_cols(
+          renderer = "
+      function(instance, td, row, col, prop, value, cellProperties) {
+        customRenderer.apply(this, arguments);
+
+        var headers = instance.getColHeader();
+        var source = instance.getDataAtCell(row, headers.indexOf('AU_Source'));
+        var needsReview = instance.getDataAtCell(row, headers.indexOf('Needs_Review'));
+
+        td.style.backgroundColor = '';
+
+        if (source === 'No AU source found') {
+          td.style.backgroundColor = '#F4B6B6';
+        } else if (source === 'TADA_CreateATTAINSAUMLCrosswalk') {
+          td.style.backgroundColor = '#FFF2B3';
+        } else if (needsReview === 'No') {
+          td.style.backgroundColor = '#A6CEE3';
+        }
+
+        return td;
+      }
+    "
+        ) |>
+        rhandsontable::hot_col(c("AU", "AU_Review_Notes"), readOnly = FALSE)
+    })
+    
+    shiny::observeEvent(input$MLtoAU_Join_Table_select, {
+      review_data <- shiny::req(join_review_data())
+      row_index <- input$MLtoAU_Join_Table_select$select$rAll
+      
+      shiny::req(
+        length(row_index) == 1L,
+        row_index >= 1L,
+        row_index <= nrow(review_data)
+      )
+      
+      selected_site(review_data$TADA.MonitoringLocationIdentifier[[row_index]])
+    })
+    
+    
+    # 4. Apply decisions ####
+    shiny::observeEvent(input$apply_decisions, {
+      crosswalk <- shiny::req(join_review_data())
+      table_input <- input$MLtoAU_Join_Table
+      
+      if (!is.null(table_input)) {
+        edits <- rhandsontable::hot_to_r(table_input) |>
+          dplyr::transmute(
+            Review_Row = as.character(Review_Row),
+            ATTAINS.AssessmentUnitIdentifier = as.character(AU),
+            AU_Review_Notes = dplyr::coalesce(as.character(AU_Review_Notes), "")
+          )
+        
+        shiny::req(all(edits$Review_Row %in% crosswalk$Review_Row))
+        crosswalk <- dplyr::rows_update(crosswalk, edits, by = "Review_Row")
+      }
+      
+      tadat$df_AUMLRef <- crosswalk |>
+        dplyr::select(-Review_Row)
+      
+      shiny::showNotification("ML-to-AU decisions applied.", type = "message")
+    })
+    
   }) # module server
 } # server
-
-## To be copied in the UI
-# mod_join_aus_ui("join_aus_1")
-
-## To be copied in the server
-# mod_join_aus_server("join_aus_1")

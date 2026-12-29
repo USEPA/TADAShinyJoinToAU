@@ -86,13 +86,19 @@ mod_load_file_server <- function(id, tadat) {
     } # END ~ read_input_file <- function(file_path)
     
     required_cols <- c(
+      "ResultIdentifier",
       "MonitoringLocationIdentifier",
       "MonitoringLocationTypeName",
       "LatitudeMeasure",
       "LongitudeMeasure",
+      "HorizontalCoordinateReferenceSystemDatumName",
+      "ActivityStartDate",
+      "OrganizationIdentifier",
       "TADA.MonitoringLocationIdentifier",
+      "TADA.MonitoringLocationName",
       "TADA.LatitudeMeasure",
-      "TADA.LongitudeMeasure"
+      "TADA.LongitudeMeasure",
+      "TADA.CharacteristicName"
     )
     
     ## Read in data ####
@@ -103,8 +109,6 @@ mod_load_file_server <- function(id, tadat) {
       df <- read_input_file(input$input_file$datapath)
       
       ## Data validation ####
-      missing_cols <- setdiff(required_cols, names(df))
-      
       missing_cols <- setdiff(required_cols, names(df))
       
       if (length(missing_cols) > 0) {

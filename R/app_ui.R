@@ -68,9 +68,13 @@ app_ui <- function(request) {
           "2. Flag and Review Sites",
           value = "site_review",
           htmltools::br(),
-          mod_site_review_ui("site_review") # ,
-          # htmltools::hr(),
-          # mod_download_result_ui("download_result_1")
+          mod_site_review_ui("site_review")
+        ),
+        shiny::tabPanel(
+          "3. Join Assessment Units",
+          value = "join_aus",
+          htmltools::br(),
+          mod_join_aus_ui("join_aus")
         ),
       ),
 

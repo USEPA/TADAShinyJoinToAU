@@ -29,7 +29,8 @@ Imports:
     magrittr,
     withr,
     rhandsontable,
-    leaflet
+    leaflet,
+    tibble
 Remotes:
     USEPA/EPATADA@develop,
     USEPA/rExpertQuery

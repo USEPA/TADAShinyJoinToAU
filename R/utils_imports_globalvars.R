@@ -47,5 +47,8 @@ utils::globalVariables(c(
   "TADA.LongitudeMeasure",
   "TADA.LatitudeMeasure",
   "lng",
-  "lat"
+  "lat",
+  "Review_Row",
+  "AU",
+  "AU_Review_Notes"
 ))
