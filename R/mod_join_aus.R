@@ -432,7 +432,8 @@ mod_join_aus_server <- function(id, tadat) {
           Site = TADA.MonitoringLocationIdentifier,
           AU = ATTAINS.AssessmentUnitIdentifier,
           ATTAINS_Type = ATTAINS.WaterType,
-          AU_Source = TADA.AURefSource)
+          AU_Source = TADA.AURefSource) |> 
+        dplyr::relocate(AU_Review_Notes, .after = AU)
       
       rhandsontable::rhandsontable(
         review_data,

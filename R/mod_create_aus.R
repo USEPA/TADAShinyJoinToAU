@@ -284,15 +284,15 @@ mod_create_pt_aus_server <- function(id, tadat, on_skip = NULL) {
       # Read the table as reviewed, including any edits.
       review <- rhandsontable::hot_to_r(shiny::req(input$au_review))
       
-      # Build one update row per site. Use the same AU fields for the
-      # crosswalk and for every matching sample row in both data frames.
+      # Build one crosswalk update row per approved site.
       assignments <- review |>
         dplyr::transmute(
           TADA.MonitoringLocationIdentifier = `Monitoring location`,
           ATTAINS.MonitoringLocationIdentifier = `Monitoring location`,
           ATTAINS.AssessmentUnitIdentifier = trimws(`Proposed AU ID`),
           ATTAINS.WaterType = `Water type`,
-          TADA.AURefSource = "TADA_CreatePointAUs"
+          TADA.AURefSource = "TADA_CreatePointAUs",
+          AU_Review_Notes = dplyr::coalesce(AU_Review_Notes, "")
         )
       
       if (anyNA(dplyr::na_if(assignments$ATTAINS.AssessmentUnitIdentifier, ""))) {
@@ -315,23 +315,10 @@ mod_create_pt_aus_server <- function(id, tadat, on_skip = NULL) {
       # Add any missing AU columns using a zero-row version of assignments.
       # rows_update() updates matching sites in place and preserves all
       # other rows and columns, including the site-review removal fields.
-      updated <- list()
-      for (data_name in c("df_AUMLRef", "df_retained", "df_working")) {
-        updated[[data_name]] <- dplyr::bind_rows(
-          tadat[[data_name]],
-          assignments[0, ]
-        ) |>
-          dplyr::rows_update(assignments, by = site_key)
-      }
-      
-      # Save the notes from the reviewed table to the crosswalk.
-      review_notes <- review |>
-        dplyr::transmute(
-          TADA.MonitoringLocationIdentifier = `Monitoring location`,
-          AU_Review_Notes = dplyr::coalesce(AU_Review_Notes, ""))
-      
-      updated$df_AUMLRef <- dplyr::rows_update(updated$df_AUMLRef, review_notes,
-        by = site_key)
+      updated_crosswalk <- dplyr::bind_rows(
+        shiny::req(tadat$df_AUMLRef),
+        assignments[0, ]) |>
+        dplyr::rows_update(assignments, by = site_key)
       
       # Put the final AU IDs on the saved geometry. The displayed map stays
       # as it was when the user clicked Create AUs.
@@ -348,9 +335,7 @@ mod_create_pt_aus_server <- function(id, tadat, on_skip = NULL) {
       
       # Save all files to tadat
       
-      tadat$df_AUMLRef <- updated$df_AUMLRef
-      tadat$df_retained <- updated$df_retained
-      tadat$df_working <- updated$df_working
+      tadat$df_AUMLRef <- updated_crosswalk
       tadat$point_au_geometry <- point_geometry
       
       shiny::showNotification("Point AU decisions applied.", type = "message")
