@@ -23,6 +23,7 @@ app_server <- function(input, output, session) {
   mod_load_file_server("load_file", tadat)
   mod_site_review_server("site_review", tadat)
   mod_join_aus_server("join_aus", tadat)
+  mod_create_pt_aus_server("create_point_aus", tadat)
   # mod_download_result_server("download_result_1", tadat)
 
   # disable other tabs upon start

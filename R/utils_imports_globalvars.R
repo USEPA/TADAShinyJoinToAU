@@ -50,5 +50,11 @@ utils::globalVariables(c(
   "lat",
   "Review_Row",
   "AU",
-  "AU_Review_Notes"
+  "AU_Review_Notes",
+  "HorizontalCoordinateReferenceSystemDatumName",
+  "ATTAINS.MonitoringLocationIdentifier",
+  "Monitoring location",
+  "Proposed AU ID",
+  ".data",
+  "Water type"
 ))

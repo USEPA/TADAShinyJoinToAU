@@ -30,7 +30,8 @@ Imports:
     withr,
     rhandsontable,
     leaflet,
-    tibble
+    tibble,
+    sf
 Remotes:
     USEPA/EPATADA@develop,
     USEPA/rExpertQuery

@@ -76,6 +76,12 @@ app_ui <- function(request) {
           htmltools::br(),
           mod_join_aus_ui("join_aus")
         ),
+        shiny::tabPanel(
+          "4. Create Point Assessment Units",
+          value = "create_point_aus",
+          htmltools::br(),
+          mod_create_pt_aus_ui("create_point_aus")
+        ),
       ),
 
       # add horizontal line
